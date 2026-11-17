@@ -62,7 +62,7 @@ int main() {
   // 2 автокорреляция итд итп
   auto bitsSwifted = bits;
 
-  std::cout << "Сдвиг\tВзаимная корреляция\n";
+  std::cout << "Сдвиг\tАвтокорреляция\n";
   for (size_t i = 0; i < size(bitsSwifted); i++) {
     if (i > 0) circleSwiftBits(bitsSwifted, i);
     auto res = correlationBits(bits, bitsSwifted);
@@ -74,7 +74,7 @@ int main() {
   auto bits2 = genGoldBits(x2, y2);
 
   for (size_t i = 0; i < size(bits); i++) {
-    std::cout << bits[i] << " ";
+    std::cout << bits2[i] << " ";
   }
   std::cout << std::endl;
 

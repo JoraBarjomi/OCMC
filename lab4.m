@@ -25,17 +25,6 @@ for i = 0:(N - 1)
 end
 fprintf('\n');
 
-% 1. график Автокорреляция
-figure('Name', 'График 1: Автокорреляция', 'NumberTitle', 'off', ...
-       'Color', 'w', 'Position', [100, 300, 600, 400]);
-stem(lags, autocorrValues, 'filled', 'LineWidth', 1.5, 'MarkerSize', 6);
-grid on;
-title('Функция автокорреляции последовательности Голда (N = 31)');
-xlabel('Величина задержки (lag), бит');
-ylabel('Значение автокорреляции');
-xlim([-0.5, N - 0.5]);
-ylim([-0.5, 1.1]);
-
 % 3. Генерация второй последовательности
 bits2 = genGoldBits(x2, y2);
 fprintf('Последовательность 2:\n');
@@ -53,17 +42,25 @@ for i = 0:(N - 1)
     fprintf('%d\t\t%.6f\n', i, res);
 end
 
-% 2. график Взаимная корреляция
-figure('Name', 'График 2: Взаимная корреляция', 'NumberTitle', 'off', ...
-       'Color', 'w', 'Position', [730, 300, 600, 400]);
-stem(lags, crosscorrValues, 'filled', 'Color', [0.85 0.33 0.1], 'LineWidth', 1.5, 'MarkerSize', 6);
-grid on;
-title('Функция взаимной корреляции двух последовательностей Голда (N = 31)');
-xlabel('Величина задержки (lag), бит');
-ylabel('Значение взаимной корреляции');
-xlim([-0.5, N - 0.5]);
-ylim([-0.5, 1.1]);
+s1 = 2*bits  - 1;
+s2 = 2*bits2 - 1;
 
+% автокорреляция и график
+[r, lg] = xcorr(s1);
+figure('Name', 'Автокорреляция', 'Color', 'w');
+stem(lg, r / N, 'filled'); grid on;
+title('Автокорреляция последовательности Голда');
+xlabel('Величина задержки, бит'); ylabel('R');
+
+r12 = xcorr(s1, s2);
+acf = autocorr(bits, 'NumLags', N - 1);
+
+autoCirc  = (r(N:end)   + [0, r(1:N-1)])   / N;
+crossCirc = (r12(N:end) + [0, r12(1:N-1)]) / N;
+fprintf('Макс. отличие xcorr от своей (авто): %.2e\n',   max(abs(autoCirc  - autocorrValues)));
+fprintf('Макс. отличие xcorr от своей (взаимн.): %.2e\n', max(abs(crossCirc - crosscorrValues)));
+fprintf('\nСдвиг\tсвоя\t\tautocorr\n');
+fprintf('%d\t%.4f\t\t%.4f\n', [lags; autocorrValues; acf(:)']);
 
 function out = genGoldBits(x, y)
     N = 2^5 - 1;
