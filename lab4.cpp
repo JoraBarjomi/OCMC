@@ -1,5 +1,7 @@
+#include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <map>
 #include <vector>
 
 std::vector<int> genGoldBits(std::vector<int> x, std::vector<int> y) {
@@ -51,6 +53,69 @@ std::vector<int> y{1, 1, 1, 1, 1};
 std::vector<int> x2{1, 1, 0, 0, 1};
 std::vector<int> y2{1, 1, 0, 1, 0};
 
+std::vector<int> genMBits(std::vector<int> r) {
+  std::vector<int> out(31);
+  for (size_t j = 0; j < out.size(); j++) {
+    out[j] = r[4];
+    int tmp = r[1] ^ r[4];
+    for (size_t i = 4; i > 0; i--) r[i] = r[i - 1];
+    r[0] = tmp;
+  }
+  return out;
+}
+
+// Три свойства PN-последовательности
+void checkAll(const char* name, std::vector<int> bits) {
+  std::cout << "\n" << name << "\n";
+
+  // 1. Сбалансированность
+  int one = 0, zero = 0;
+  for (int b : bits) {
+    if (b == 1)
+      one++;
+    else
+      zero++;
+  }
+  int sb = std::abs(one - zero);
+  std::cout << "(1) Сбалансированность: единиц: " << one << ", нулей: " << zero
+            << ", разница: " << sb
+            << ((sb <= 1) ? " - выполняется" : " - не выполняется") << '\n';
+
+  // 3. Корреляция
+  std::vector<double> R(bits.size());
+  for (size_t i = 0; i < bits.size(); i++) {
+    auto shifted = bits;
+    circleSwiftBits(shifted, i);
+    R[i] = correlationBits(bits, shifted);
+  }
+  double side = 0.0;
+  for (size_t i = 1; i < bits.size(); i++)
+    side = std::max(side, std::abs(R[i]));
+
+  // 2. Цикличность
+  std::map<int, int> series;
+  int cnt = 1;
+  while (bits[0] == bits.back()) circleSwiftBits(bits, 1);
+  for (size_t i = 1; i < bits.size(); i++) {
+    if (bits[i] == bits[i - 1]) {
+      cnt++;
+    } else {
+      series[cnt]++;
+      cnt = 1;
+    }
+  }
+  series[cnt]++;
+  int total = 0;
+  for (auto [s, n] : series) total += n;
+  std::cout << "(2) Цикличность, всего серий: " << total << '\n';
+  for (auto [s, n] : series) {
+    std::cout << "    длина " << s << ": " << n << '\n';
+  }
+
+  std::cout << "(3) Корреляция: R(0) = " << R[0]
+            << ", максимум боковых |R(i)| = " << side << '\n';
+}
+
 int main() {
   auto bits = genGoldBits(x, y);
 
@@ -59,7 +124,7 @@ int main() {
   }
   std::cout << std::endl;
 
-  // 2 автокорреляция итд итп
+  // 2
   auto bitsSwifted = bits;
 
   std::cout << "Сдвиг\tАвтокорреляция\n";
@@ -87,6 +152,10 @@ int main() {
     std::cout << i << "\t   " << res << '\n';
     bitsSwifted2 = bits2;
   }
+
+  checkAll("Первая последовательность", bits);
+  checkAll("Вторая последовательность", bits2);
+  checkAll("m-последовательность", genMBits({1, 1, 1, 1, 1}));
 
   return 0;
 }
